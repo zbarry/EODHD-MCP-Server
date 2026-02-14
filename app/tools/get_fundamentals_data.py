@@ -71,7 +71,9 @@ async def _fetch_filtered_block(
     filter_expr: str,
     extra_params: Optional[Dict[str, Union[str, int, float, bool]]] = None,
 ) -> Any:
-    params: Dict[str, Union[str, int, float, bool]] = {"api_token": api_token, "filter": filter_expr}
+    params: Dict[str, Union[str, int, float, bool]] = {"filter": filter_expr}
+    if api_token:
+        params["api_token"] = api_token
     if extra_params:
         for k, v in extra_params.items():
             params[k] = v
@@ -80,7 +82,10 @@ async def _fetch_filtered_block(
     return data
 
 async def _fetch_general(ticker: str, api_token: str) -> Dict[str, Any]:
-    url = _build_url(ticker, {"api_token": api_token, "filter": "General"})
+    params: Dict[str, Union[str, int, float, bool]] = {"filter": "General"}
+    if api_token:
+        params["api_token"] = api_token
+    url = _build_url(ticker, params)
     data = await make_request(url)
     if not isinstance(data, dict) or "Type" not in data:
         raise RuntimeError("Unexpected 'General' response: missing 'Type'")
@@ -283,9 +288,6 @@ def register(mcp: FastMCP):
         # --- Validate basics
         if fmt != "json":
             return _err("Only 'json' is supported by this tool.")
-
-        if not api_token:
-            return _err("Parameter 'api_token' is required.")
 
         if not ticker or "." not in ticker:
             return _err("Parameter 'ticker' must be in 'SYMBOL.EXCHANGE' format (e.g., 'AAPL.US').")
